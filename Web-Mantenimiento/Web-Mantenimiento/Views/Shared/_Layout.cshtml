@@ -1,30 +1,39 @@
+
 @using Microsoft.AspNetCore.Http
 @{
     var token = Context.Session.GetString("JwtToken");
     var nombre = Context.Session.GetString("Nombre");
     var rol = Context.Session.GetString("Rol");
+
     var autenticado = !string.IsNullOrWhiteSpace(token);
+
     var ctrlActual = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
     var actionActual = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
 
     string NavClase(string ctrl, string? action = null)
     {
-        if (!string.Equals(ctrlActual, ctrl, StringComparison.OrdinalIgnoreCase))
-            return "nav-link";
+        bool controladorActivo = string.Equals(
+            ctrlActual, ctrl, StringComparison.OrdinalIgnoreCase);
+
+        if (!controladorActivo)
+            return "sidebar-link";
 
         if (action != null)
-            return string.Equals(actionActual, action, StringComparison.OrdinalIgnoreCase)
-                ? "nav-link active fw-semibold"
-                : "nav-link";
-
-        if (string.Equals(ctrl, "Ordenes", StringComparison.OrdinalIgnoreCase) &&
-            (string.Equals(actionActual, "BandejaTecnico", StringComparison.OrdinalIgnoreCase) ||
-             string.Equals(actionActual, "BandejaSupervisor", StringComparison.OrdinalIgnoreCase)))
         {
-            return "nav-link";
+            return string.Equals(actionActual, action,
+                StringComparison.OrdinalIgnoreCase)
+                ? "sidebar-link active"
+                : "sidebar-link";
         }
 
-        return "nav-link active fw-semibold";
+        if (string.Equals(ctrl, "Ordenes", StringComparison.OrdinalIgnoreCase) &&
+    (string.Equals(actionActual, "BandejaTecnico", StringComparison.OrdinalIgnoreCase) ||
+     string.Equals(actionActual, "BandejaSupervisor", StringComparison.OrdinalIgnoreCase)))
+{
+    return "sidebar-link";
+}
+
+        return "sidebar-link active";
     }
 }
 
@@ -34,130 +43,207 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - Mantenimiento</title>
+
     <link rel="stylesheet"
           href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/site.css"
+
+    <link rel="stylesheet"
+          href="~/css/site.css"
           asp-append-version="true" />
 </head>
-<body>
-    @if (autenticado)
-    {
-        <header>
-            <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-                <div class="container-fluid">
-                    <a class="navbar-brand"
-                       asp-controller="Home"
+
+<body class="app-body">
+
+@if (autenticado)
+{
+    <div class="app-shell">
+
+        <!-- SIDEBAR -->
+        <aside class="app-sidebar" id="appSidebar">
+
+            <a class="sidebar-brand"
+               asp-controller="Home"
+               asp-action="Index">
+
+                <span class="brand-icon">M</span>
+
+                <span class="brand-text">
+                    <strong>MANTENIMIENTO</strong>
+                    <small>Gestión de equipos</small>
+                </span>
+            </a>
+
+            <div class="sidebar-section-label">GENERAL</div>
+
+            <nav class="sidebar-nav">
+
+                <a class="@NavClase("Home")"
+                   asp-controller="Home"
+                   asp-action="Index">
+                    <span class="sidebar-icon">▦</span>
+                    <span>Dashboard</span>
+                </a>
+
+                <a class="@NavClase("Equipos")"
+                   asp-controller="Equipos"
+                   asp-action="Index">
+                    <span class="sidebar-icon">▣</span>
+                    <span>Equipos</span>
+                </a>
+
+                @if (rol is "Administrador" or "Supervisor" or "Tecnico")
+                {
+                    <a class="@NavClase("Repuestos")"
+                       asp-controller="Repuestos"
                        asp-action="Index">
-                        Mantenimiento
+                        <span class="sidebar-icon">▤</span>
+                        <span>Repuestos</span>
+                    </a>
+                }
+
+                <a class="@NavClase("Ordenes")"
+                   asp-controller="Ordenes"
+                   asp-action="Index">
+                    <span class="sidebar-icon">☷</span>
+                    <span>Órdenes de trabajo</span>
+                </a>
+
+                <a class="@NavClase("Fallas")"
+                   asp-controller="Fallas"
+                   asp-action="Index">
+                    <span class="sidebar-icon">⚠</span>
+                    <span>@(rol == "Solicitante" ? "Reportar falla" : "Fallas")</span>
+                </a>
+
+                @if (rol is "Tecnico" or "Administrador")
+                {
+                    <a class="@NavClase("Ordenes", "BandejaTecnico")"
+                       asp-controller="Ordenes"
+                       asp-action="BandejaTecnico">
+                        <span class="sidebar-icon">▣</span>
+                        <span>Bandeja técnico</span>
+                    </a>
+                }
+
+                @if (rol is "Supervisor" or "Administrador")
+                {
+                    <a class="@NavClase("Ordenes", "BandejaSupervisor")"
+                       asp-controller="Ordenes"
+                       asp-action="BandejaSupervisor">
+                        <span class="sidebar-icon">▤</span>
+                        <span>Bandeja supervisor</span>
                     </a>
 
-                    <button class="navbar-toggler" type="button"
-                            data-bs-toggle="collapse"
-                            data-bs-target="#menuPrincipal">
-                        <span class="navbar-toggler-icon"></span>
+                    <div class="sidebar-section-label">ADMINISTRACIÓN</div>
+
+                    <a class="@NavClase("Planes")"
+                       asp-controller="Planes"
+                       asp-action="Index">
+                        <span class="sidebar-icon">▦</span>
+                        <span>Planes de mantenimiento</span>
+                    </a>
+
+                    <a class="@NavClase("Reportes")"
+                       asp-controller="Reportes"
+                       asp-action="Index">
+                        <span class="sidebar-icon">▥</span>
+                        <span>Reportes CSV</span>
+                    </a>
+                }
+
+                @if (rol == "Administrador")
+                {
+                    <a class="@NavClase("Usuarios")"
+                       asp-controller="Usuarios"
+                       asp-action="Index">
+                        <span class="sidebar-icon">♙</span>
+                        <span>Usuarios</span>
+                    </a>
+                }
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="sidebar-user-avatar">
+                    @(string.IsNullOrWhiteSpace(nombre) ? "U" : nombre.Substring(0, 1).ToUpper())
+                </div>
+
+                <div class="sidebar-user-info">
+                    <strong>@nombre</strong>
+                    <small>@rol</small>
+                </div>
+
+                <form asp-controller="Account"
+                      asp-action="Logout"
+                      method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit"
+                            class="sidebar-logout"
+                            title="Cerrar sesión">
+                        ⇥
                     </button>
+                </form>
+            </div>
+        </aside>
 
-                    <div class="collapse navbar-collapse"
-                         id="menuPrincipal">
+        <!-- CONTENIDO -->
+        <div class="app-main">
 
-                        <ul class="navbar-nav me-auto">
-                            <li class="nav-item">
-                                <a class="@NavClase("Home")"
-                                   asp-controller="Home"
-                                   asp-action="Index">Inicio</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="@NavClase("Equipos")"
-                                   asp-controller="Equipos"
-                                   asp-action="Index">Equipos</a>
-                            </li>
+            <header class="app-topbar">
+                <button class="sidebar-toggle"
+                        type="button"
+                        id="sidebarToggle"
+                        aria-label="Abrir menú">
+                    ☰
+                </button>
 
-                            @if (rol is "Administrador" or "Supervisor" or "Tecnico")
-                            {
-                                <li class="nav-item">
-                                    <a class="@NavClase("Repuestos")"
-                                       asp-controller="Repuestos"
-                                       asp-action="Index">Repuestos</a>
-                                </li>
-                            }
+                <div class="topbar-breadcrumb">
+                    <span>Gestión de mantenimiento</span>
+                    <span class="breadcrumb-separator">/</span>
+                    <strong>@ViewData["Title"]</strong>
+                </div>
 
-                            <li class="nav-item">
-                                <a class="@NavClase("Ordenes")"
-                                   asp-controller="Ordenes"
-                                   asp-action="Index">Órdenes</a>
-                            </li>
-
-                            <li class="nav-item">
-                                <a class="@NavClase("Fallas")"
-                                   asp-controller="Fallas"
-                                   asp-action="Index">@(rol == "Solicitante" ? "Reportar Falla" : "Fallas")</a>
-                            </li>
-
-                            @if (rol is "Tecnico" or "Administrador")
-                            {
-                                <li class="nav-item">
-                                    <a class="@NavClase("Ordenes", "BandejaTecnico")"
-                                       asp-controller="Ordenes"
-                                       asp-action="BandejaTecnico">Bandeja Técnico</a>
-                                </li>
-                            }
-
-                            @if (rol is "Supervisor" or "Administrador")
-                            {
-                                <li class="nav-item">
-                                    <a class="@NavClase("Ordenes", "BandejaSupervisor")"
-                                       asp-controller="Ordenes"
-                                       asp-action="BandejaSupervisor">Bandeja Supervisor</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="@NavClase("Planes")"
-                                       asp-controller="Planes"
-                                       asp-action="Index">Planes</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="@NavClase("Reportes")"
-                                       asp-controller="Reportes"
-                                       asp-action="Index">Reportes CSV</a>
-                                </li>
-                            }
-
-                            @if (rol == "Administrador")
-                            {
-                                <li class="nav-item">
-                                    <a class="@NavClase("Usuarios")"
-                                       asp-controller="Usuarios"
-                                       asp-action="Index">Usuarios</a>
-                                </li>
-                            }
-                        </ul>
-
-                        <div class="d-flex align-items-center text-white">
-                            <span class="me-3">
-                                @nombre (@rol)
-                            </span>
-
-                            <form asp-controller="Account"
-                                  asp-action="Logout"
-                                  method="post">
-                                @Html.AntiForgeryToken()
-                                <button type="submit"
-                                        class="btn btn-outline-light btn-sm">
-                                    Cerrar sesión
-                                </button>
-                            </form>
-                        </div>
+                <div class="topbar-profile">
+                    <div class="profile-avatar">
+                        @(string.IsNullOrWhiteSpace(nombre) ? "U" : nombre.Substring(0, 1).ToUpper())
+                    </div>
+                    <div class="profile-details">
+                        <strong>@nombre</strong>
+                        <small>@rol</small>
                     </div>
                 </div>
-            </nav>
-        </header>
-    }
+            </header>
 
-    <main class="container py-4">
+            <main class="app-content">
+                @RenderBody()
+            </main>
+
+        </div>
+    </div>
+}
+else
+{
+    <main>
         @RenderBody()
     </main>
+}
 
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
-    @await RenderSectionAsync("Scripts", required: false)
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const toggle = document.getElementById("sidebarToggle");
+        const sidebar = document.getElementById("appSidebar");
+
+        if (toggle && sidebar) {
+            toggle.addEventListener("click", function () {
+                sidebar.classList.toggle("sidebar-open");
+            });
+        }
+    });
+</script>
+
+@await RenderSectionAsync("Scripts", required: false)
+
 </body>
 </html>

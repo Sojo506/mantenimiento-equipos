@@ -1,5 +1,5 @@
-@model Web_Mantenimiento.Models.Ordenes.OrdenListadoViewModel
-@inject Web_Mantenimiento.Services.ApiCatalogoService Catalogos
+@model Web_Mantenimiento.Models.Ordenes.Lectura.OrdenListadoViewModel
+@inject Web_Mantenimiento.Services.Catalogos.ApiCatalogoService Catalogos
 @{
     ViewData["Title"] = Model.Titulo;
     var estadosOrden = (await Catalogos.ObtenerEstadosAsync())

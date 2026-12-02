@@ -1,5 +1,5 @@
 @model Web_Mantenimiento.Models.Equipos.ActualizarEquipoViewModel
-@inject Web_Mantenimiento.Services.ApiCatalogoService Catalogos
+@inject Web_Mantenimiento.Services.Catalogos.ApiCatalogoService Catalogos
 @{
     ViewData["Title"] = $"Editar {Model.CodigoEquipo}";
     var tiposEquipo = await Catalogos.ObtenerTiposEquipoAsync();

@@ -1,3 +1,4 @@
+using Abstracciones.Entidades.Repuestos;
 using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 

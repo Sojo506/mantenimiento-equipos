@@ -1,6 +1,6 @@
 @model Web_Mantenimiento.Models.Fallas.RegistrarFallaViewModel
-@inject Web_Mantenimiento.Services.ApiEquipoService EquiposService
-@inject Web_Mantenimiento.Services.ApiCatalogoService Catalogos
+@inject Web_Mantenimiento.Services.Equipos.ApiEquipoService EquiposService
+@inject Web_Mantenimiento.Services.Catalogos.ApiCatalogoService Catalogos
 @{
     ViewData["Title"] = "Reportar Falla";
     var (resEquipos, _) = await EquiposService.ObtenerPaginadoAsync(null, "nombre", 1, 50);

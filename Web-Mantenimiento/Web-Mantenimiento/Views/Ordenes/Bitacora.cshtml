@@ -1,7 +1,7 @@
-@model List<Web_Mantenimiento.Models.Ordenes.BitacoraOrdenViewModel>
+@model List<Web_Mantenimiento.Models.Ordenes.Lectura.BitacoraOrdenViewModel>
 @{
     var numeroOrden = ViewData["NumeroOrden"];
-    var orden = ViewBag.Orden as Web_Mantenimiento.Models.Ordenes.OrdenViewModel;
+    var orden = ViewBag.Orden as Web_Mantenimiento.Models.Ordenes.Lectura.OrdenViewModel;
     ViewData["Title"] = $"Bitácora Orden #{numeroOrden}";
 
     static string Duracion(TimeSpan t)

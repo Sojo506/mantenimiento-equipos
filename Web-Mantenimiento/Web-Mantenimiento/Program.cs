@@ -1,6 +1,15 @@
+using Web_Mantenimiento.Services.Auth;
+using Web_Mantenimiento.Services.Catalogos;
+using Web_Mantenimiento.Services.Equipos;
+using Web_Mantenimiento.Services.Fallas;
+using Web_Mantenimiento.Services.Ordenes;
+using Web_Mantenimiento.Services.Planes;
+using Web_Mantenimiento.Services.Reportes;
+using Web_Mantenimiento.Services.Repuestos;
+using Web_Mantenimiento.Services.Tablero;
+using Web_Mantenimiento.Services.Usuarios;
 using Web_Mantenimiento.Http;
 using Web_Mantenimiento.Infraestructura;
-using Web_Mantenimiento.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 

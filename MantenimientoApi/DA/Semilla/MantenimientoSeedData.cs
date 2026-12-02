@@ -1,4 +1,14 @@
-using Abstracciones.Entidades;
+using Abstracciones.Entidades.Catalogos.Comun;
+using Abstracciones.Entidades.Catalogos.Equipos;
+using Abstracciones.Entidades.Catalogos.Fallas;
+using Abstracciones.Entidades.Catalogos.Ordenes;
+using Abstracciones.Entidades.Catalogos.Usuarios;
+using Abstracciones.Entidades.Equipos;
+using Abstracciones.Entidades.Fallas;
+using Abstracciones.Entidades.Ordenes;
+using Abstracciones.Entidades.Planes;
+using Abstracciones.Entidades.Repuestos;
+using Abstracciones.Entidades.Usuarios;
 using Abstracciones.Seguridad;
 using Microsoft.EntityFrameworkCore;
 

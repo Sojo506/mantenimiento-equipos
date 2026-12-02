@@ -1,6 +1,6 @@
 @model Web_Mantenimiento.Models.Equipos.EquipoViewModel
-@inject Web_Mantenimiento.Services.ApiEquipoService EquipoService
-@inject Web_Mantenimiento.Services.ApiFallaService FallaService
+@inject Web_Mantenimiento.Services.Equipos.ApiEquipoService EquipoService
+@inject Web_Mantenimiento.Services.Fallas.ApiFallaService FallaService
 @{
     ViewData["Title"] = $"Equipo {Model.CodigoEquipo}";
     var rol = Context.Session.GetString("Rol");

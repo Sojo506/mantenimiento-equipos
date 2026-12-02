@@ -1,5 +1,5 @@
 @model Web_Mantenimiento.Models.Planes.CrearPlanViewModel
-@inject Web_Mantenimiento.Services.ApiEquipoService EquiposService
+@inject Web_Mantenimiento.Services.Equipos.ApiEquipoService EquiposService
 @{
     ViewData["Title"] = "Nuevo plan de mantenimiento";
     var (resEquipos, _) = await EquiposService.ObtenerPaginadoAsync(null, "codigo", 1, 50);

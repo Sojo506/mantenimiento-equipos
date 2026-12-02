@@ -1,7 +1,7 @@
-@model Web_Mantenimiento.Models.Ordenes.CrearOrdenViewModel
-@inject Web_Mantenimiento.Services.ApiCatalogoService Catalogos
-@inject Web_Mantenimiento.Services.ApiEquipoService EquiposService
-@inject Web_Mantenimiento.Services.ApiUsuarioService UsuariosService
+@model Web_Mantenimiento.Models.Ordenes.Acciones.CrearOrdenViewModel
+@inject Web_Mantenimiento.Services.Catalogos.ApiCatalogoService Catalogos
+@inject Web_Mantenimiento.Services.Equipos.ApiEquipoService EquiposService
+@inject Web_Mantenimiento.Services.Usuarios.ApiUsuarioService UsuariosService
 @{
     ViewData["Title"] = "Nueva orden de trabajo";
     var rol = Context.Session.GetString("Rol");

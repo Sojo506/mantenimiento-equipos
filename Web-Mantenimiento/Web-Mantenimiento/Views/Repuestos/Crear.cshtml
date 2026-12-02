@@ -1,5 +1,5 @@
 @model Web_Mantenimiento.Models.Repuestos.CrearRepuestoViewModel
-@inject Web_Mantenimiento.Services.ApiCatalogoService Catalogos
+@inject Web_Mantenimiento.Services.Catalogos.ApiCatalogoService Catalogos
 @{
     ViewData["Title"] = "Nuevo repuesto";
     var estados = (await Catalogos.ObtenerEstadosAsync())

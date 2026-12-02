@@ -1,6 +1,6 @@
-@model Web_Mantenimiento.Models.Ordenes.OrdenViewModel
-@inject Web_Mantenimiento.Services.ApiCatalogoService Catalogos
-@inject Web_Mantenimiento.Services.ApiRepuestoService RepuestosService
+@model Web_Mantenimiento.Models.Ordenes.Lectura.OrdenViewModel
+@inject Web_Mantenimiento.Services.Catalogos.ApiCatalogoService Catalogos
+@inject Web_Mantenimiento.Services.Repuestos.ApiRepuestoService RepuestosService
 @{
     var estados = (await Catalogos.ObtenerEstadosAsync())
         .Where(e => int.TryParse(e.Value, out var id) && id is >= 7 and <= 12 && id != 11 && id != Model.IdEstado)

@@ -1,7 +1,8 @@
 using Abstracciones.DTOs.Ordenes.Acciones;
 using Abstracciones.DTOs.Ordenes.Lectura;
-using Abstracciones.Entidades.Repuestos;
+using Abstracciones.Excepciones;
 using Abstracciones.Interfaces.Flujo.Ordenes;
+using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -63,6 +64,10 @@ public class OrdenesController : ControllerBase
         if (!ModelState.IsValid)
             return ValidationProblem(ModelState);
 
+        string? tecnicoPropio = ObtenerTecnicoRestringido();
+        if (tecnicoPropio != null)
+            identificacionTecnico = tecnicoPropio;
+
         IEnumerable<OrdenDeTrabajoDto> ordenes;
 
         // Selección de origen según filtros prioritarios
@@ -81,6 +86,11 @@ public class OrdenesController : ControllerBase
         else
         {
             ordenes = await _servicioOrden.ObtenerTodasAsync(cancellationToken);
+        }
+
+        if (tecnicoPropio != null)
+        {
+            ordenes = ordenes.Where(o => o.IdentificacionTecnico == tecnicoPropio);
         }
 
         // Filtros adicionales
@@ -155,11 +165,13 @@ public class OrdenesController : ControllerBase
     [ProducesResponseType(typeof(OrdenDeTrabajoDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status304NotModified)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<OrdenDeTrabajoDto>> ObtenerPorNumero(
         [FromRoute] int numero,
         CancellationToken cancellationToken = default)
     {
         var orden = await _servicioOrden.ObtenerPorNumeroAsync(numero, cancellationToken);
+        ValidarAccesoTecnico(orden);
 
         string eTag = $"\"{orden.RowVersion}\"";
 
@@ -201,6 +213,7 @@ public class OrdenesController : ControllerBase
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<OrdenDeTrabajoDto>> Actualizar(
         [FromRoute] int numero,
         [FromBody] ActualizarOrdenDto dto,
@@ -208,6 +221,7 @@ public class OrdenesController : ControllerBase
     {
         dto.RowVersion = ResolverRowVersion(dto.RowVersion) ?? string.Empty;
 
+        await ValidarAccesoTecnicoAsync(numero, cancellationToken);
         var resultado = await _servicioOrden.ActualizarAsync(numero, dto, cancellationToken);
         Response.Headers.ETag = $"\"{resultado.RowVersion}\"";
         return Ok(resultado);
@@ -224,6 +238,7 @@ public class OrdenesController : ControllerBase
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<OrdenDeTrabajoDto>> CambiarEstado(
         [FromRoute] int numero,
         [FromBody] CambiarEstadoOrdenDto dto,
@@ -237,6 +252,7 @@ public class OrdenesController : ControllerBase
             return ValidationProblem(ModelState);
         }
 
+        await ValidarAccesoTecnicoAsync(numero, cancellationToken);
         var resultado = await _servicioOrden.CambiarEstadoAsync(numero, dto, cancellationToken);
         Response.Headers.ETag = $"\"{resultado.RowVersion}\"";
         return Ok(resultado);
@@ -273,6 +289,7 @@ public class OrdenesController : ControllerBase
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<OrdenDeTrabajoDto>> AsignarRepuesto(
         [FromRoute] int numero,
         [FromBody] AsignarRepuestoOrdenDto dto,
@@ -280,6 +297,7 @@ public class OrdenesController : ControllerBase
     {
         dto.RowVersion = ResolverRowVersion(dto.RowVersion);
 
+        await ValidarAccesoTecnicoAsync(numero, cancellationToken);
         var resultado = await _servicioOrden.AsignarRepuestoAsync(numero, dto, cancellationToken);
         Response.Headers.ETag = $"\"{resultado.RowVersion}\"";
         return Ok(resultado);
@@ -293,10 +311,12 @@ public class OrdenesController : ControllerBase
     [EndpointDescription("Eventos en orden cronológico ascendente.")]
     [ProducesResponseType(typeof(IEnumerable<BitacoraOrdenDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<IEnumerable<BitacoraOrdenDto>>> ObtenerHistorial(
         [FromRoute] int numero,
         CancellationToken cancellationToken = default)
     {
+        await ValidarAccesoTecnicoAsync(numero, cancellationToken);
         var historial = await _servicioOrden.ObtenerHistorialBitacoraAsync(numero, cancellationToken);
 
         var dtos = historial
@@ -315,6 +335,33 @@ public class OrdenesController : ControllerBase
             });
 
         return Ok(dtos);
+    }
+
+    private string? ObtenerTecnicoRestringido()
+    {
+        if (!User.IsInRole("Tecnico") || User.IsInRole("Administrador") || User.IsInRole("Supervisor"))
+            return null;
+
+        string? correo = User.FindFirstValue(ClaimTypes.Email);
+        return User.FindAll(ClaimTypes.NameIdentifier)
+            .Select(c => c.Value)
+            .FirstOrDefault(v => !string.Equals(v, correo, StringComparison.OrdinalIgnoreCase)) ?? string.Empty;
+    }
+
+    private void ValidarAccesoTecnico(OrdenDeTrabajoDto orden)
+    {
+        string? tecnicoPropio = ObtenerTecnicoRestringido();
+        if (tecnicoPropio != null && orden.IdentificacionTecnico != tecnicoPropio)
+            throw new NoAutorizadoException($"La orden #{orden.Numero} no está asignada a su usuario.");
+    }
+
+    private async Task ValidarAccesoTecnicoAsync(int numero, CancellationToken cancellationToken)
+    {
+        if (ObtenerTecnicoRestringido() == null)
+            return;
+
+        var orden = await _servicioOrden.ObtenerPorNumeroAsync(numero, cancellationToken);
+        ValidarAccesoTecnico(orden);
     }
 
     private string? ResolverRowVersion(string? rowVersionCuerpo)

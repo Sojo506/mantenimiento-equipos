@@ -52,6 +52,9 @@ public class RepositorioOrdenDeTrabajo : IRepositorioOrdenDeTrabajo
     {
         return await _context.OrdenesDeTrabajo
             .Where(o => o.CodigoEquipo == codigoEquipo)
+            .Include(o => o.Equipo)
+            .Include(o => o.Solicitante)
+            .Include(o => o.Tecnico)
             .Include(o => o.TipoOrden)
             .Include(o => o.Estado)
             .AsNoTracking()
@@ -62,6 +65,8 @@ public class RepositorioOrdenDeTrabajo : IRepositorioOrdenDeTrabajo
     {
         return await _context.OrdenesDeTrabajo
             .Where(o => o.IdentificacionTecnico == identificacionTecnico)
+            .Include(o => o.Solicitante)
+            .Include(o => o.Tecnico)
             .Include(o => o.Equipo)
             .Include(o => o.TipoOrden)
             .Include(o => o.Estado)
@@ -73,6 +78,8 @@ public class RepositorioOrdenDeTrabajo : IRepositorioOrdenDeTrabajo
     {
         return await _context.OrdenesDeTrabajo
             .Where(o => o.IdentificacionSolicitante == identificacionSolicitante)
+            .Include(o => o.Solicitante)
+            .Include(o => o.Tecnico)
             .Include(o => o.Equipo)
             .Include(o => o.TipoOrden)
             .Include(o => o.Estado)

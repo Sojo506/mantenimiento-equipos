@@ -287,6 +287,73 @@ public class ReglasNegocioIntegracionTests : IClassFixture<FabricaApiPruebas>
         Assert.True(problema.GetProperty("errors").TryGetProperty(campo, out _));
     }
 
+    [Fact]
+    public async Task Tecnico_ListadoSoloDevuelveLasOrdenesAsignadasASuUsuario()
+    {
+        var admin = await ClienteApi.CrearClienteAutenticadoAsync(_fabrica, ClienteApi.CorreoAdmin);
+        var tecnico = await ClienteApi.CrearClienteAutenticadoAsync(_fabrica, ClienteApi.CorreoTecnico);
+
+        int propia = (await CrearOrdenAsignadaAsync(admin, "EQ-003", ClienteApi.IdTecnico1)).GetProperty("numero").GetInt32();
+        int ajena = (await CrearOrdenAsignadaAsync(admin, "EQ-003", ClienteApi.IdTecnico2)).GetProperty("numero").GetInt32();
+
+        foreach (var url in new[] { "api/ordenes?tamanoPagina=50", $"api/ordenes?tamanoPagina=50&identificacionTecnico={ClienteApi.IdTecnico2}", "api/ordenes?tamanoPagina=50&codigoEquipo=EQ-003" })
+        {
+            var respuesta = await tecnico.GetAsync(url);
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+
+            var ordenes = (await ClienteApi.LeerJsonAsync(respuesta)).EnumerateArray().ToList();
+            Assert.All(ordenes, o => Assert.Equal(ClienteApi.IdTecnico1, o.GetProperty("identificacionTecnico").GetString()));
+            Assert.DoesNotContain(ordenes, o => o.GetProperty("numero").GetInt32() == ajena);
+        }
+
+        var todas = (await ClienteApi.LeerJsonAsync(await tecnico.GetAsync("api/ordenes?tamanoPagina=50&ordenarPor=numero_desc"))).EnumerateArray();
+        Assert.Contains(todas, o => o.GetProperty("numero").GetInt32() == propia);
+    }
+
+    [Fact]
+    public async Task Tecnico_OrdenDeOtroTecnico_Devuelve403EnConsultaHistorialYCambios()
+    {
+        var admin = await ClienteApi.CrearClienteAutenticadoAsync(_fabrica, ClienteApi.CorreoAdmin);
+        var tecnico = await ClienteApi.CrearClienteAutenticadoAsync(_fabrica, ClienteApi.CorreoTecnico);
+
+        var propia = await CrearOrdenAsignadaAsync(admin, "EQ-004", ClienteApi.IdTecnico1);
+        var ajena = await CrearOrdenAsignadaAsync(admin, "EQ-004", ClienteApi.IdTecnico2);
+        int numeroAjena = ajena.GetProperty("numero").GetInt32();
+
+        Assert.Equal(HttpStatusCode.OK, (await tecnico.GetAsync($"api/ordenes/{propia.GetProperty("numero").GetInt32()}")).StatusCode);
+
+        var consulta = await tecnico.GetAsync($"api/ordenes/{numeroAjena}");
+        Assert.Equal(HttpStatusCode.Forbidden, consulta.StatusCode);
+        Assert.Equal("application/problem+json", consulta.Content.Headers.ContentType?.MediaType);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await tecnico.GetAsync($"api/ordenes/{numeroAjena}/historial")).StatusCode);
+
+        var cambio = await tecnico.PutAsJsonAsync($"api/ordenes/{numeroAjena}/estado", new
+        {
+            NuevoEstado = 9,
+            IdentificacionUsuario = ClienteApi.IdTecnico1,
+            Comentario = "Intento de atender una orden ajena",
+            RowVersion = ajena.GetProperty("rowVersion").GetString()
+        });
+        Assert.Equal(HttpStatusCode.Forbidden, cambio.StatusCode);
+
+        var actual = await ClienteApi.LeerJsonAsync(await admin.GetAsync($"api/ordenes/{numeroAjena}"));
+        Assert.Equal(8, actual.GetProperty("idEstado").GetInt32());
+    }
+
+    private static async Task<JsonElement> CrearOrdenAsignadaAsync(HttpClient cliente, string codigoEquipo, string identificacionTecnico)
+    {
+        var orden = await CrearOrdenAsync(cliente, codigoEquipo, "Media");
+        var respuesta = await cliente.PutAsJsonAsync($"api/ordenes/{orden.GetProperty("numero").GetInt32()}/asignacion", new
+        {
+            IdentificacionTecnico = identificacionTecnico,
+            IdentificacionUsuario = ClienteApi.IdSupervisor,
+            RowVersion = orden.GetProperty("rowVersion").GetString()
+        });
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        return await ClienteApi.LeerJsonAsync(respuesta);
+    }
+
     private static async Task<JsonElement> CrearOrdenAsync(HttpClient cliente, string codigoEquipo, string prioridad)
     {
         var respuesta = await cliente.PostAsJsonAsync("api/ordenes", new

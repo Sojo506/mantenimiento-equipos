@@ -30,11 +30,17 @@ public class OrdenesController : Controller
         var rol = HttpContext.Session.GetString("Rol");
         var idUsuario = HttpContext.Session.GetString("Identificacion");
         var filtroSolicitante = rol == "Solicitante" ? idUsuario : null;
+        var filtroTecnico = rol == "Tecnico" ? idUsuario : null;
 
-        var titulo = rol == "Solicitante" ? "Mis Solicitudes de Mantenimiento" : "Órdenes de Trabajo";
+        var titulo = rol switch
+        {
+            "Solicitante" => "Mis Solicitudes de Mantenimiento",
+            "Tecnico" => "Mis Órdenes Asignadas",
+            _ => "Órdenes de Trabajo"
+        };
         var vm = await ConstruirListadoAsync(
             titulo, "Listado de órdenes registradas", nameof(Index),
-            busqueda, ordenarPor, idEstado, prioridad, null, filtroSolicitante, false, false, pagina, ct);
+            busqueda, ordenarPor, idEstado, prioridad, filtroTecnico, filtroSolicitante, false, false, pagina, ct);
 
         return View("Index", vm);
     }
@@ -109,7 +115,7 @@ public class OrdenesController : Controller
         if (error != null || orden == null)
         {
             TempData["Error"] = error ?? "No se encontró la orden solicitada.";
-            return RedirectToAction(nameof(Index));
+            return RedirigirAlListado();
         }
 
         var rol = HttpContext.Session.GetString("Rol");
@@ -138,6 +144,9 @@ public class OrdenesController : Controller
         }
 
         TempData["Mensaje"] = $"Orden #{creada.Numero} creada correctamente.";
+        if (HttpContext.Session.GetString("Rol") == "Tecnico" && creada.IdentificacionTecnico != idUsuario)
+            return RedirectToAction(nameof(BandejaTecnico));
+
         return RedirectToAction(nameof(Detalle), new { numero = creada.Numero });
     }
 
@@ -245,17 +254,28 @@ public class OrdenesController : Controller
     [HttpGet]
     public async Task<IActionResult> Bitacora(int numero, CancellationToken ct = default)
     {
+        var (orden, errorOrden) = await _ordenService.ObtenerPorNumeroAsync(numero, ct);
+        if (errorOrden != null || orden == null)
+        {
+            TempData["Error"] = errorOrden ?? "No se encontró la orden solicitada.";
+            return RedirigirAlListado();
+        }
+
         var (historial, error) = await _ordenService.ObtenerHistorialAsync(numero, ct);
         if (error != null)
             ViewBag.Error = error;
 
-        var (orden, _) = await _ordenService.ObtenerPorNumeroAsync(numero, ct);
         ViewBag.Orden = orden;
         ViewData["NumeroOrden"] = numero;
 
         return View((historial ?? new List<BitacoraOrdenViewModel>())
             .OrderBy(b => b.Fecha).ThenBy(b => b.IdBitacora).ToList());
     }
+
+    private IActionResult RedirigirAlListado() =>
+        HttpContext.Session.GetString("Rol") == "Tecnico"
+            ? RedirectToAction(nameof(BandejaTecnico))
+            : RedirectToAction(nameof(Index));
 
     private void RegistrarResultado<T>(RespuestaApi<T> resultado, int numero, string mensajeExito)
     {

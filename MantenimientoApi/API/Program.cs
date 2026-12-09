@@ -1,4 +1,7 @@
 
+using Abstracciones.Interfaces.Flujo.Procesos;
+using Abstracciones.Interfaces.Flujo.Salud;
+using Abstracciones.Interfaces.Flujo.Tablero;
 using API.Middleware;
 using API.Restricciones;
 using API.Trabajos;
@@ -203,6 +206,51 @@ app.MapScalarApiReference(options =>
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+// ==========================================
+// MINIMAL APIS (MapGet / MapPost)
+// ==========================================
+
+var minimalApi = app.MapGroup("/api/minimal")
+    .WithTags("Minimal APIs");
+
+minimalApi.MapGet("/salud", async (
+        IServicioSalud servicioSalud,
+        IWebHostEnvironment environment,
+        CancellationToken cancellationToken) =>
+    {
+        bool baseDatosConectada = await servicioSalud.VerificarConexionAsync(cancellationToken);
+        return Results.Ok(new
+        {
+            Estado = "Operativo",
+            BaseDatos = baseDatosConectada ? "Conectada" : "Desconectada",
+            FechaUtc = DateTime.UtcNow,
+            Entorno = environment.EnvironmentName
+        });
+    })
+    .AllowAnonymous()
+    .WithSummary("Estado público del sistema (Minimal API)");
+
+minimalApi.MapGet("/tablero/equipos-por-estado", async (
+        IServicioTablero servicioTablero,
+        CancellationToken cancellationToken) =>
+        Results.Ok(await servicioTablero.ObtenerEquiposPorEstadoAsync(cancellationToken)))
+    .RequireAuthorization()
+    .WithSummary("Equipos agrupados por estado (Minimal API)");
+
+minimalApi.MapGet("/tablero/ordenes-por-prioridad", async (
+        IServicioTablero servicioTablero,
+        CancellationToken cancellationToken) =>
+        Results.Ok(await servicioTablero.ObtenerOrdenesPorPrioridadAsync(cancellationToken)))
+    .RequireAuthorization()
+    .WithSummary("Órdenes abiertas por prioridad (Minimal API)");
+
+minimalApi.MapPost("/procesos/reglas-automaticas", async (
+        IServicioProcesoAutomatico servicioProceso,
+        CancellationToken cancellationToken) =>
+        Results.Ok(await servicioProceso.EjecutarAsync(cancellationToken)))
+    .RequireAuthorization(policy => policy.RequireRole("Administrador", "Supervisor"))
+    .WithSummary("Ejecución inmediata de reglas automáticas RN-01/RN-06 (Minimal API)");
 
 // ==========================================
 // CONTROLADORES

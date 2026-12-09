@@ -108,6 +108,7 @@ erDiagram
 | **ML.NET (30 días)** | Predicción de probabilidad de falla a 30 días con clasificación binaria (`SdcaLogisticRegression`). | `ServicioPrediccionFalla` + `GET /api/equipos/{codigo}/prediccion` | Tarjeta ML.NET en `Views/Equipos/Detalle.cshtml` | `PredecirFallaEquipoAsync_EquipoConAltaReincidencia_RetornaProbabilidadMayorAEquipoSano` |
 | **Reportes CSV + SP** | 4 reportes descargables en CSV incluyendo consumo del SP `sp_ReporteConsumoRepuestosPorPeriodo`. | `ServicioReportes` + `ReportesController` | `ReportesController.DescargarCsv` (`FileResult`) + `Views/Reportes/Index.cshtml` | `GenerarCsvConsumoRepuestosAsync_DatosValidos_GeneraCsvConEncabezadosYFilas` |
 | **Tablero Dinámico** | Indicadores KPI con actualización asíncrona vía `JsonResult` y vista parcial. | `TableroController` + `ServicioTablero` | `TableroController.MetricasJson` / `ResumenParcial` + `Views/Home/Index.cshtml` | Endpoints integrados en `API` y `Web` |
+| **Minimal APIs (`MapGet`/`MapPost`)** | Endpoints ligeros con `MapGet`/`MapPost` delegando a `Flujo`, restricción de ruta `:codigoRuta` y página estática en `wwwroot`. | `API/Program.cs` (`/api/minimal/salud`, `/api/minimal/tablero/*`, `/api/minimal/procesos/reglas-automaticas`), `CodigoRutaConstraint`, `wwwroot/index.html` | Consumible vía HTTP y documentado en Scalar (`/scalar/v1`) | Verificado en compilación `Release` y `API.Tests` |
 
 ---
 
@@ -155,7 +156,7 @@ dotnet build MantenimientoApi/MantenimientoApi.slnx --configuration Release
 # 2. Compilar Frontend MVC (Web-Mantenimiento)
 dotnet build Web-Mantenimiento/Web-Mantenimiento.slnx --configuration Release
 
-# 3. Ejecutar Suite Completa de Pruebas (62 pruebas: 47 en Flujo.Tests + 15 en API.Tests)
+# 3. Ejecutar Suite Completa de Pruebas (64 pruebas: 47 en Flujo.Tests + 17 en API.Tests)
 dotnet test MantenimientoApi/MantenimientoApi.slnx --configuration Release
 
 # 4. Iniciar API (puerto 5237 por defecto)
